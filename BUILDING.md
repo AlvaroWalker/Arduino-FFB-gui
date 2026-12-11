@@ -52,3 +52,44 @@ os mesmos arquivos que o-gerenciador de bibliotecas do Processing servia.
 > execução (GameControlPlus lê o dispositivo DirectInput) e a porta COM do
 > Arduino configurada (`data/COM_cfg.txt`, ver manual em `wheel_control/data/manual.txt`).
 > O build headless apenas compila — não abre janela nem acessa hardware.
+
+---
+
+## Interface web (`web/`) — FFB Control Center
+
+Nova interface em HTML/CSS/JS puro (sem build), seguindo **`design.md`** deste
+repositório — documento-base obrigatório para qualquer tela nova ou alteração
+visual: tokens de cor/tipografia/espaçamento, componentes, estados e critérios
+de §18 devem ser seguidos; decisões novas devem atualizar o `design.md`.
+
+### Como rodar
+
+```bash
+python -m http.server 8765 --directory web --bind 127.0.0.1
+# abrir http://127.0.0.1:8765/ no Chrome ou Edge e clicar "Conectar USB"
+```
+
+Web Serial exige contexto seguro: `https` ou `http://localhost`/`127.0.0.1`
+funcionam; abrir via `file://` não concede a porta serial.
+
+### Arquitetura
+
+- `web/index.html` — esqueleto (sidebar/topbar/toasts/modal) + CSS do design system.
+- `web/js/config-schema.js` — schema real do fw-v250: parâmetros, comandos RS232,
+  faixas, defaults de fábrica, modos PWM/DAC, bits de efeitos desktop, opções por
+  letra da versão e validação de perfis. Fonte: `RS232 commands info.txt` do firmware.
+- `web/js/screens.js` + `web/js/screens2.js` — as 8 telas (Visão geral, Volante,
+  Force Feedback, Efeitos, Calibração, Perfis, Diagnóstico, Configurações).
+- `web/js/app.js` — estado (distinção editado × aplicado), transporte Web Serial
+  (115200 baud, mesmo protocolo da GUI Processing: lê `V`/`U`/`S`, grava parâmetros,
+  salva com `A`, confirma relendo `U`), Gamepad API para o ângulo ao vivo e
+  simulação local explicitamente identificada (desligada por padrão).
+
+### Regras aplicadas (design.md)
+
+- Só são exibidos controles que o firmware/variante conectados suportam; o resto
+  aparece como explicação de indisponibilidade, nunca como controle falso.
+- “Aplicado” só é afirmado após a releitura `U` confirmar os valores no dispositivo.
+- Mudanças de PWM/DAC (comando W) exigem confirmação e aviso de reinício do Arduino.
+- Perfis ficam no `localStorage` do navegador, com importar/exportar JSON
+  validado contra as faixas reais do firmware.

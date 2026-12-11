@@ -6,6 +6,19 @@ A graphical user interface for controlling and monitoring all aspects of the **[
 ![plot](./wheel_control/data/Wheel_control_v2_6_6.png)
 ![plot](./wheel_control/data/Wheel_control_v2_6_6_2ffb_axis.png)
 
+## Web interface (new)
+
+A new browser-based interface lives in [`web/`](web/index.html) — **FFB Control Center**, built following the design system in [`design.md`](design.md) (which is the reference for all future UI work in this repo: keep following it when creating or changing any screen). It talks to the firmware (fw-v250) over Web Serial using the same RS232 command protocol as the Processing GUI (`V`/`U`/`S` reads, parameter writes, `A` save to EEPROM), reads the wheel angle live via the Gamepad API, and only exposes parameters the connected firmware variant actually supports (options parsed from the version string).
+
+Run it locally (Web Serial requires Chrome/Edge on a secure context — `localhost` counts):
+
+```
+python -m http.server 8765 --directory web --bind 127.0.0.1
+# then open http://127.0.0.1:8765/ and click "Conectar USB"
+```
+
+See the Web section in [BUILDING.md](BUILDING.md) for details. The Processing GUI below remains available as the original standalone app.
+
 ## Download - standalone app
 + ***[Latest Release](https://github.com/ranenbg/Arduino-FFB-gui/releases/latest)***
 + ***[Past Versions](https://github.com/ranenbg/Arduino-FFB-gui/releases)***
