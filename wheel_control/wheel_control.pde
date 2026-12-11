@@ -278,17 +278,17 @@ void setup() {
   showSetupTextLine("Resolution: " + str(windowWidth) + "x" + str(windowHeight));
   File f = new File(dataPath("COM_cfg.txt"));
   //https://docs.oracle.com/javase/tutorial/uiswing/components/dialog.html
-  if (!f.exists()) showMessageDialog(frame, "COM_cfg.txt was not found in your PC, but do not worry.\nYou either run the app for the 1st time, or you have\ndeleted the configuration file for a fresh start.\n\t\nPress OK to continue with the automatic setup process.", "Arduino FFB Wheel " + cpVer +" - Hello World :)", INFORMATION_MESSAGE);
-  if (!f.exists()) showMessageDialog(frame, "Setup will now try to find control IO instances.\n", "Setup - step 1/3", INFORMATION_MESSAGE);
+  if (!f.exists()) showMessageDialog(null, "COM_cfg.txt was not found in your PC, but do not worry.\nYou either run the app for the 1st time, or you have\ndeleted the configuration file for a fresh start.\n\t\nPress OK to continue with the automatic setup process.", "Arduino FFB Wheel " + cpVer +" - Hello World :)", INFORMATION_MESSAGE);
+  if (!f.exists()) showMessageDialog(null, "Setup will now try to find control IO instances.\n", "Setup - step 1/3", INFORMATION_MESSAGE);
   // Initialise the ControlIO
   //showSetupTextLine("Initializing IO instances");
   control = ControlIO.getInstance(this);
   println("Instance:", control);
   // Find a device that matches the configuration file
-  if (!f.exists()) showMessageDialog(frame, "Step 1 of setup has passed succesfully.\nSetup will now try to look for available game devices in your PC.\n", "Setup - step 2/3", INFORMATION_MESSAGE);
+  if (!f.exists()) showMessageDialog(null, "Step 1 of setup has passed succesfully.\nSetup will now try to look for available game devices in your PC.\n", "Setup - step 2/3", INFORMATION_MESSAGE);
   String inputdevices = "";
   inputdevices = control.deviceListToText("");
-  if (!f.exists()) showMessageDialog(frame, "\nThe following devices are found in your PC:\n\t\n"+inputdevices+"\nThe setup will now try to configure each device, but bare in mind that some devices may cause the app to crash.\nIf that happens, you may try to manually create COM_cfg.txt file (see manual.txt in data folder for instructions),\nor you may try to run wheel_control.pde source code from Processsing IDE version 3.5.4.\n", "Setup - list of available devices", INFORMATION_MESSAGE);
+  if (!f.exists()) showMessageDialog(null, "\nThe following devices are found in your PC:\n\t\n"+inputdevices+"\nThe setup will now try to configure each device, but bare in mind that some devices may cause the app to crash.\nIf that happens, you may try to manually create COM_cfg.txt file (see manual.txt in data folder for instructions),\nor you may try to run wheel_control.pde source code from Processsing IDE version 3.5.4.\n", "Setup - list of available devices", INFORMATION_MESSAGE);
   println(inputdevices);
   //showSetupTextLine("Looking for compatible devices");
   gpad = control.getMatchedDevice("Arduino Leonardo wheel v5");
@@ -307,7 +307,7 @@ void setup() {
     COMport = loadStrings("/data/COM_cfg.txt");
     showSetupTextLine(COMport[0] + ": loaded from txt");
     ExportSetupTextLog();
-    //showMessageDialog(frame, "COM_cfg.txt found\nDetected port: " + COMport[0], "Info", INFORMATION_MESSAGE);
+    //showMessageDialog(null, "COM_cfg.txt found\nDetected port: " + COMport[0], "Info", INFORMATION_MESSAGE);
     println(COMport[0] + ": loaded from txt");
     myPort = new Serial(this, COMport[0], 115200);
   } else {  // open window for selecting available COM ports
@@ -328,7 +328,7 @@ void setup() {
         showSetupTextLine(Serial.list()[r] + ": configured and saved ");
       } 
       catch (Exception e) {
-        showMessageDialog(frame, "Port " + Serial.list()[r] + " is busy, try to close the app using it.", "Error", ERROR_MESSAGE);
+        showMessageDialog(null, "Port " + Serial.list()[r] + " is busy, try to close the app using it.", "Error", ERROR_MESSAGE);
         println("Port " + Serial.list()[r] + " is busy.");
         ExportSetupTextLog();
         System.exit(-1);
@@ -876,7 +876,7 @@ void initCP5PayPalLink() {
 
 public void paypal() {
   int response = showConfirmDialog(
-    frame, 
+    null, 
     "Proceed to PayPal for a donation?", 
     "Liking my Arduino FFB firmware? :)", 
     YES_NO_OPTION, 
@@ -1906,7 +1906,7 @@ void setFromProfile() {
     boolean override = true; // change this to false and uncomment part below to allow user to select if he wants to override calibration
     int result;
     if (profiles[cur_profile].checkPedalCfg()) { // check if profile values are different than curent ones, notify and ask the user if he wants to override
-      result = showConfirmDialog(frame, "This profile contains pedal calibration\nthat differs from current settings.\nOverwrite?");
+      result = showConfirmDialog(null, "This profile contains pedal calibration\nthat differs from current settings.\nOverwrite?");
       if (result == YES_OPTION) override = true;
     }
     if (override) {
@@ -1936,7 +1936,7 @@ void setFromProfile() {
     boolean override = true; // change this to false and uncomment part below to allow user to select if he wants to override calibration
     int result;
     if (profiles[cur_profile].checkShifterCfg()) {  // check if profile values are different than curent ones, notify and ask the user if he wants to override
-      result = showConfirmDialog(frame, "This profile contains shifter calibration\nthat differs from current settings.\nOverwrite?");
+      result = showConfirmDialog(null, "This profile contains shifter calibration\nthat differs from current settings.\nOverwrite?");
       if (result == YES_OPTION) override = true;
     }
     if (override) {
@@ -2185,7 +2185,7 @@ void sendPWMstate () { // send pwmstate value to arduino
     wb = "W " + str(int(pwmstate)); // set command for pwm settings
     executeWR(); // send values to arduino and read response from it (arduino will save it in EEPPROM right away)
   } else {
-    showMessageDialog(frame, "You are trying to set pwm/dac settings that are not allowed,\nplease set correct pwm/dac settings first and try again.", "Caution", WARNING_MESSAGE);
+    showMessageDialog(null, "You are trying to set pwm/dac settings that are not allowed,\nplease set correct pwm/dac settings first and try again.", "Caution", WARNING_MESSAGE);
   }
 }
 
@@ -2253,7 +2253,7 @@ void frequency(int n) {
   freqpwm = n;
   updatePWMstate ();
   if (n < allowedRCMfreqID) { // everything above 500Hz, or lower than freq ID 4
-    if (RCMselected) showMessageDialog(frame, "This frequency is not available for RCM mode,\nplease select the other one.", "Caution", WARNING_MESSAGE);
+    if (RCMselected) showMessageDialog(null, "This frequency is not available for RCM mode,\nplease select the other one.", "Caution", WARNING_MESSAGE);
   }
 }
 
@@ -2335,7 +2335,7 @@ int COMselector() {
   int result = -1;
 
   if (ports == null) {
-    showMessageDialog(frame, "No serial ports detected.", "Warning", WARNING_MESSAGE);
+    showMessageDialog(null, "No serial ports detected.", "Warning", WARNING_MESSAGE);
     return -1;
   } else if (ports.length == 1) {
     return 0; // we only have one COM port available, so automaticaly chose it
@@ -2360,7 +2360,7 @@ int COMselector() {
       panel.add(buttons[j]);
     }
 
-    int choice = showConfirmDialog(frame, panel, "Setup - step 3/3", 
+    int choice = showConfirmDialog(null, panel, "Setup - step 3/3", 
       OK_CANCEL_OPTION, 
       INFORMATION_MESSAGE);
 
@@ -2805,7 +2805,7 @@ void exit() { // called on program close or clicking on window top corner X butt
       leftover_count++;
     }
     println(serial_leftover+ str(leftover_count));
-    //showMessageDialog(frame, "Always close FFB monitor before exit.", "FFB monitor running", INFORMATION_MESSAGE); // show an info message to user that FFB monitor was left running
+    //showMessageDialog(null, "Always close FFB monitor before exit.", "FFB monitor running", INFORMATION_MESSAGE); // show an info message to user that FFB monitor was left running
     delay(10); // give the arduino a tiny moment to process the byte
   }
   if (myPort != null) { // if serial port was open

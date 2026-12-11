@@ -55,14 +55,14 @@ class Profile {
     String tempStr = "";
     int result = -1;
     if (this.name.equals("default")) {
-      showMessageDialog(frame, "Can not be modified.\nSelect another profile.");
+      showMessageDialog(null, "Can not be modified.\nSelect another profile.");
     } else {
       tempStr = showInputDialog("Save profile name as?", this.name);
       if (tempStr != null) {
         this.name = tempStr;
         cp5.get(ScrollableList.class, "profile").setItems(ProfileNameList());
         if (nameExists(this.name)) { // if this profile name arleady exists
-          result = showConfirmDialog(frame, "Name already exists.\nOverwrite?");
+          result = showConfirmDialog(null, "Name already exists.\nOverwrite?");
         } 
         if (result == YES_OPTION || result == -1) {
           upload();

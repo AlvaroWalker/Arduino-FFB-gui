@@ -1,0 +1,4 @@
+.tools/
+build/
+build-app/
+__pycache__/
