@@ -1,4 +1,4 @@
-# Build moderno da GUI (Processing 4, sem instalação manual)
+# Build e arquitetura da GUI (Processing, web e Rust/Tauri)
 
 ## Resumo
 
@@ -119,3 +119,53 @@ Google têm fallback de sistema se não houver rede.
 - Mudanças de PWM/DAC (comando W) exigem confirmação e aviso de reinício do Arduino.
 - Perfis ficam no `localStorage` do navegador, com importar/exportar JSON
   validado contra as faixas reais do firmware.
+
+### Mapa tela → comandos do firmware (web/Rust)
+
+| Tela | Comandos usados | Origem dos dados |
+|---|---|---|
+| Visão geral | `V`, `U`, `S` (leitura) | Status: firmware/encoder/PWM steps; ângulo: Gamepad API ou simulação identificada; força: Monitor FFB serial ou simulação |
+| Volante | `G` (rotação), `O` (CPR), `C` (centro), `R` (recalibrar, confirmação), `Z` (reset Z, só opção `z`), `S` | Ângulo ao vivo via Gamepad HID |
+| Force Feedback | `FG`, `FJ`, `B`, `E` (desktop/monitor/eixo `x`), `W` (PWM/DAC, confirmação + reinício) | `U` para passos/byte atuais |
+| Efeitos | `FC FD FF FS FM FI FA FB`, bits desktop do `E` | — |
+| Calibração | `V`/`S`, `C`, `G` (via draft), `A` (salvar), `P`, `YA–YH`, `YR`, `HA–HF`, `HG`, `HR` | Wizard de 5 etapas do design.md |
+| Perfis | Todos os de escrita, via fluxo Aplicar | `localStorage` (web/Rust) |
+| Diagnóstico | `V`, `S`, `U` | Tabela de configurados + log da sessão |
+| Configurações | — (preferências locais) | `localStorage` |
+
+Fluxo de aplicação (botão da topbar): compara rascunho × aplicado → envia só os
+comandos alterados → `A` salva na EEPROM (exceto variante `p`) → relê `U` →
+só então marca como aplicado. Falha preserva as edições na tela.
+
+### Formatos de perfil
+
+- **Web/Rust (JSON):** `{schemaVersion:"1.0", hardwareTarget:"Arduino FFB Wheel fw-v250 (ATmega32U4)", profile:{name, description, config:{rotationAngle, cpr, generalGain, ..., minTorque, brakePressure, desktop:{...}, ffbAxisIndex, pwm:{type,mode,freqIndex}, dac:{enabled,mode}}}}`. Importar aceita também o objeto plano (`{name, rotationAngle, ...}`); valores fora da faixa são limitados e reportados, chaves desconhecidas são ignoradas e listadas.
+- **Processing (legado):** 64 slots; `default` + `slot1..63` persistidos em `wheel_control/data/profileN.txt` (parâmetros FFB + limites de pedais/câmbio serializados). O perfil `default` usa os padrões de fábrica do firmware.
+
+### Troubleshooting
+
+- **App Rust abre com “127.0.0.1 se recusou a se conectar”:** você rodou o binário
+  **debug** (`cargo build`/`cargo run` sem `--release`). Em debug o Tauri usa o
+  `devUrl` (`http://127.0.0.1:8765`) em vez dos arquivos embutidos. Para o
+  executável standalone, compile em release: `cargo build --release`
+  (ou `cargo tauri build` para o instalador) e abra
+  `src-tauri/target/release/ffb-control-center.exe`. Em dev, suba antes o
+  servidor da seção web.
+- **Web: “Conectar USB” não abre seletor:** Web Serial só existe em Chrome/Edge
+  em contexto seguro (`https` ou `localhost`/`127.0.0.1`). Abrir via `file://`
+  não concede porta — sirva com o `http.server` acima.
+- **Web/Rust: conectado, mas valores não batem:** releia o Diagnóstico (comando
+  `U`); se a topbar mostrar “não lidos”, reconecte — nada é enviado antes do
+  primeiro `Aplicar`.
+- **Processing: tela preta na primeira execução:** siga o passo a passo de
+  `wheel_control/data/manual.txt` (criar `COM_cfg.txt` em `wheel_control/data/`
+  ou usar o assistente de setup).
+- **Porta ocupada:** feche a outra interface (Processing/web/Rust) — a CDC do
+  Leonardo aceita um host por vez.
+
+### Processo antes de commitar/subir
+
+1. Compile e rode localmente (web no navegador; Rust com o exe **release**).
+2. Exercite as telas afetadas (no mínimo: conectar/desconectar, editar →
+   pendente → aplicar/descartar, simulação).
+3. Só commitar e dar push **após autorização explícita** do mantenedor.

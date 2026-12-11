@@ -1,6 +1,6 @@
 # Arduino-FFB-gui
 
-A graphical user interface for controlling and monitoring all aspects of the **[Arduino FFB wheel](https://github.com/ranenbg/Arduino-FFB-wheel)** via RS232 serial port. Wheel control v2.6.6 supports Arduino HEX firmware v250 and is backward compatible with v240, v230, v220, v210, v200, v190, v180 and v170. You can use a stand-alone wheel_control.exe file from the **[latest release](https://github.com/ranenbg/Arduino-FFB-gui/releases/latest)**, it already has all Java stuff embedded. For more details on how to set up and use the program correctly, please read the **[manual](https://github.com/ranenbg/Arduino-FFB-gui/tree/master/wheel_control/data/manual.txt)**. You can find some screenshots with step-by-step first-time run setup process in **[data](https://github.com/ranenbg/Arduino-FFB-gui/tree/master/wheel_control/data)** folder.
+A graphical user interface for controlling and monitoring all aspects of the **[Arduino FFB wheel](https://github.com/ranenbg/Arduino-FFB-wheel)** via RS232 serial port. This repo ships three frontends for the same firmware (fw-v250): the new **web interface** + **Rust/Tauri desktop app** (`web/`, `src-tauri/`, see below) and the original Processing standalone app (`wheel_control/`). Wheel control v2.6.6 supports Arduino HEX firmware v250 and is backward compatible with v240, v230, v220, v210, v200, v190, v180 and v170. You can use a stand-alone wheel_control.exe file from the **[latest release](https://github.com/ranenbg/Arduino-FFB-gui/releases/latest)**, it already has all Java stuff embedded. For more details on how to set up and use the program correctly, please read the **[manual](https://github.com/ranenbg/Arduino-FFB-gui/tree/master/wheel_control/data/manual.txt)**. You can find some screenshots with step-by-step first-time run setup process in **[data](https://github.com/ranenbg/Arduino-FFB-gui/tree/master/wheel_control/data)** folder.
 
 ### Screenshot of GUI v2.6.6
 ![plot](./wheel_control/data/Wheel_control_v2_6_6.png)
@@ -36,6 +36,18 @@ python tools/build_gui.py all --export   # also export the standalone app to bui
 ```
 
 See **[BUILDING.md](BUILDING.md)** for details. The original setup (Processing 3.5.4 + Java 8, libraries installed by hand via the Library Manager, .pde files in a folder named wheel_control) also still works.
+
+## Documentation map — where everything is documented
+
+| Need | Where |
+|---|---|
+| Design system (colors, typography, components, screens, safety rules) — **follow for all UI work** | [`design.md`](design.md) |
+| Build/run everything (Processing GUI, web interface, Rust/Tauri desktop app), screen→command map, profile formats, troubleshooting | [`BUILDING.md`](BUILDING.md) |
+| Step-by-step first-time setup of the Processing app (COM port wizard) | [`wheel_control/data/manual.txt`](wheel_control/data/manual.txt) |
+| Firmware RS232 protocol (commands, ranges, `U` readout) | `Arduino-FFB-wheel/brWheel_my/docs/RS232 commands info.txt` |
+| Firmware build + system architecture | `Arduino-FFB-wheel/BUILDING.md` |
+
+Rule adopted for this repo: **test locally first and only commit/push after explicit approval** — see the pre-commit checklist in [BUILDING.md](BUILDING.md).
 
 ## Troubleshooting - first time run
 
