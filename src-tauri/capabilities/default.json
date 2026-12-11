@@ -1,0 +1,9 @@
+{
+  "identifier": "default",
+  "description": "Capability padrao do FFB Control Center (eventos serial-line/serial-closed)",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:event:allow-listen"
+  ]
+}

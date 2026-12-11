@@ -85,6 +85,32 @@ funcionam; abrir via `file://` não concede a porta serial.
   salva com `A`, confirma relendo `U`), Gamepad API para o ângulo ao vivo e
   simulação local explicitamente identificada (desligada por padrão).
 
+### App desktop Rust (Tauri) — mesma interface, executável nativo
+
+O mesmo `web/` roda como app desktop via **Tauri v2** (backend Rust em
+`src-tauri/`), com a interface **idêntica** à versão navegador — só muda o
+transporte: no desktop quem abre a porta serial é o Rust (crate `serialport`,
+115200 baud), e as linhas do firmware chegam ao JS pelo evento `serial-line`.
+No navegador, `app.js` usa Web Serial. As telas (`screens.js`/`screens2.js`) e o
+schema são compartilhados sem alteração.
+
+Pré-requisitos (Windows): Rust (`rustup`), MSVC Build Tools (Visual Studio
+2022) e runtime WebView2 (pré-instalado no Windows 11).
+
+```bash
+# rodar o app (debug, carrega web/ como frontendDist)
+cargo run --manifest-path src-tauri/Cargo.toml
+
+# gerar o instalador/versão release (requer tauri-cli: cargo install tauri-cli)
+cargo tauri build --manifest-path src-tauri/Cargo.toml
+```
+
+Comandos expostos ao frontend (`src/main.rs`): `list_ports`,
+`serial_connect` (escolhe a porta Arduino VID 0x2341 se nenhuma for pedida),
+`serial_write`, `serial_disconnect`. Tailwind e Lucide são servidos de
+`web/vendor/` (baixados localmente), então o app funciona offline; fontes do
+Google têm fallback de sistema se não houver rede.
+
 ### Regras aplicadas (design.md)
 
 - Só são exibidos controles que o firmware/variante conectados suportam; o resto

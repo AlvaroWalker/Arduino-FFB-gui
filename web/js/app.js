@@ -128,8 +128,14 @@ function closeModal(result) {
   if (modalResolve) { const r = modalResolve; modalResolve = null; r(!!result); }
 }
 
-/* ---------------- transporte serial (Web Serial) ---------------- */
-const serial = { port: null, reader: null, writer: null, buffer: '', pending: null, reading: false };
+/* ---------------- transporte serial (Web Serial ou Rust/Tauri) ----------------
+   No app desktop (Tauri), a porta é aberta pelo backend Rust (crate serialport)
+   e as linhas chegam pelo evento "serial-line"; no navegador, usa Web Serial.
+   As telas e o protocolo de comandos são os MESMOS nos dois modos. */
+const serial = { port: null, reader: null, writer: null, buffer: '', pending: null, reading: false, tauriListening: false };
+function isTauriApp() {
+  return !!(window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.event);
+}
 
 function handleSerialLine(line) {
   const trimmed = line.trim();
@@ -157,6 +163,10 @@ function handleMonitorLine(line) {
 }
 
 async function serialWrite(text) {
+  if (isTauriApp()) {
+    await window.__TAURI__.core.invoke('serial_write', { data: text });
+    return;
+  }
   if (!serial.writer) throw new Error('Porta serial não aberta');
   await serial.writer.write(new TextEncoder().encode(text));
 }
@@ -196,6 +206,23 @@ async function readLoop() {
 }
 
 async function serialConnect(grantedPort = null) {
+  if (isTauriApp()) {
+    const chosen = await window.__TAURI__.core.invoke('serial_connect', { portName: grantedPort || null });
+    serial.port = { tauri: true, name: chosen };
+    if (!serial.tauriListening) {
+      serial.tauriListening = true;
+      await window.__TAURI__.event.listen('serial-line', e => handleSerialLine(String(e.payload)));
+      await window.__TAURI__.event.listen('serial-closed', () => {
+        if (state.connState === 'connected') {
+          state.connState = 'disconnected';
+          addLog('WARN', 'USB_CDC', 'Porta serial fechada (dispositivo/driver).');
+          showToast('warning', 'Volante desconectado', 'A porta serial foi fechada. Edições locais preservadas.');
+          updateGlobalBars(); renderCurrentRoute();
+        }
+      });
+    }
+    return;
+  }
   if (!navigator.serial) {
     throw new Error('Web Serial não disponível: use Chrome ou Edge atualizado, em página segura (https ou localhost).');
   }
@@ -207,6 +234,12 @@ async function serialConnect(grantedPort = null) {
   readLoop();
 }
 async function serialDisconnect() {
+  if (isTauriApp() && serial.port && serial.port.tauri) {
+    try { await window.__TAURI__.core.invoke('serial_disconnect'); } catch (e) {}
+    serial.port = null;
+    if (serial.pending) { clearTimeout(serial.pending.timer); serial.pending = null; }
+    return;
+  }
   serial.reading = false;
   try { if (serial.reader) await serial.reader.cancel(); } catch (e) {}
   try { if (serial.reader) serial.reader.releaseLock(); } catch (e) {}
@@ -827,12 +860,12 @@ window.addEventListener('DOMContentLoaded', async () => {
   renderCurrentRoute();
   addLog('INFO', 'APP', 'FFB Control Center iniciado (firmware v250, Serial CDC 115200).');
   setInterval(simStep, 100);
-  if (state.appSettings.autoReconnect && navigator.serial && navigator.serial.getPorts) {
+  if (state.appSettings.autoReconnect && (isTauriApp() || (navigator.serial && navigator.serial.getPorts))) {
     try {
-      const ports = await navigator.serial.getPorts();
-      if (ports.length) {
+      const ports = isTauriApp() ? [] : await navigator.serial.getPorts();
+      if (isTauriApp() || ports.length) {
         state.connState = 'connecting'; updateGlobalBars();
-        await serialConnect(ports[0]);
+        await serialConnect(isTauriApp() ? null : ports[0]);
         await queryVersion();
         await queryAll();
         state.draftConfig = JSON.parse(JSON.stringify(state.appliedConfig));

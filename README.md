@@ -19,6 +19,8 @@ python -m http.server 8765 --directory web --bind 127.0.0.1
 
 See the Web section in [BUILDING.md](BUILDING.md) for details. The Processing GUI below remains available as the original standalone app.
 
+The same `web/` interface also runs as a native desktop app in Rust (**Tauri**, in [`src-tauri/`](src-tauri/src/main.rs)): identical UI, serial transport handled by the Rust `serialport` crate instead of Web Serial. Build/run with `cargo run --manifest-path src-tauri/Cargo.toml` (see [BUILDING.md](BUILDING.md)).
+
 ## Download - standalone app
 + ***[Latest Release](https://github.com/ranenbg/Arduino-FFB-gui/releases/latest)***
 + ***[Past Versions](https://github.com/ranenbg/Arduino-FFB-gui/releases)***

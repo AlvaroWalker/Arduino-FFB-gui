@@ -2,3 +2,5 @@
 build/
 build-app/
 __pycache__/
+src-tauri/target/
+src-tauri/gen/

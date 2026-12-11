@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FFB Control Center",
+  "version": "0.1.0",
+  "identifier": "com.alvarowalker.ffbcontrolcenter",
+  "build": {
+    "frontendDist": "../web",
+    "devUrl": "http://127.0.0.1:8765",
+    "beforeBuildCommand": "",
+    "beforeDevCommand": "python -m http.server 8765 --directory web --bind 127.0.0.1"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "FFB Control Center",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 640,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ]
+  }
+}

@@ -414,7 +414,8 @@ function renderDiagnostics() {
 /* ================= TELA 8: CONFIGURAÇÕES ================= */
 function renderSettings() {
   const s = state.appSettings;
-  const webSerialOk = typeof navigator !== 'undefined' && !!navigator.serial;
+  const isTauri = typeof window !== 'undefined' && !!(window.__TAURI__ && window.__TAURI__.event);
+  const webSerialOk = isTauri || (typeof navigator !== 'undefined' && !!navigator.serial);
   return `
     <div class="space-y-6 max-w-3xl">
       <div>
@@ -428,11 +429,12 @@ function renderSettings() {
           <div>
             <div class="text-[14px] font-semibold">Porta serial USB (Web Serial)</div>
             <p class="text-[12px] mt-0.5 m-0" style="color: var(--text-secondary);">
-              ${webSerialOk ? 'Disponível neste navegador. Taxa 115200, mesma da GUI Processing. Requer Chrome/Edge em página segura (https ou localhost).'
-                            : 'Web Serial não disponível neste navegador/contexto. Use Chrome ou Edge atualizado, aberto via https ou http://localhost.'}
+              ${isTauri ? 'Aplicativo desktop Rust (Tauri): a porta serial é aberta pelo backend (crate serialport) a 115200 baud, sem Web Serial.'
+                        : webSerialOk ? 'Disponível neste navegador. Taxa 115200, mesma da GUI Processing. Requer Chrome/Edge em página segura (https ou localhost).'
+                        : 'Web Serial não disponível neste navegador/contexto. Use Chrome ou Edge atualizado, aberto via https ou http://localhost.'}
             </p>
           </div>
-          <span class="ds-badge ${webSerialOk ? 'badge-success' : 'badge-warning'}"><span>${webSerialOk ? 'Suportado' : 'Indisponível'}</span></span>
+          <span class="ds-badge ${webSerialOk ? 'badge-success' : 'badge-warning'}"><span>${isTauri ? 'Desktop Rust' : webSerialOk ? 'Suportado' : 'Indisponível'}</span></span>
         </div>
         <div class="p-4 rounded-xl border flex items-center justify-between gap-4" style="background-color: var(--surface-2); border-color: var(--border-subtle);">
           <div>
