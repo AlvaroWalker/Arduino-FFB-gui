@@ -51,6 +51,7 @@ const state = {
   safety: { areaClearConfirmed: false },
   logFilter: 'ALL',
   logs: [],
+  flash: { ports: [], selectedPort: '', board: 'leonardo', file: '', log: [], stage: -1, running: false, done: false, error: '', listening: false, filters: { encoder: 'all', output: 'all', feats: [] } },
 };
 if (!state.profiles[state.activeProfileId]) state.activeProfileId = Object.keys(state.profiles)[0];
 state.draftConfig = JSON.parse(JSON.stringify(state.profiles[state.activeProfileId].config));
@@ -67,7 +68,7 @@ function hasPendingChanges() {
 }
 const ROUTE_TITLES = {
   overview: 'Visão geral', wheel: 'Volante', ffb: 'Force Feedback', effects: 'Efeitos',
-  calibration: 'Calibração', profiles: 'Perfis', diagnostics: 'Diagnóstico', settings: 'Configurações',
+  calibration: 'Calibração', profiles: 'Perfis', diagnostics: 'Diagnóstico', firmware: 'Atualização', settings: 'Configurações',
 };
 
 /* ---------------- logs e toasts ---------------- */
@@ -758,6 +759,7 @@ function renderCurrentRoute() {
     case 'calibration': container.innerHTML = renderCalibration(); break;
     case 'profiles': container.innerHTML = renderProfiles(); break;
     case 'diagnostics': container.innerHTML = renderDiagnostics(); break;
+    case 'firmware': container.innerHTML = renderFirmware(); break;
     case 'settings': container.innerHTML = renderSettings(); break;
   }
   lucide.createIcons();
@@ -853,8 +855,129 @@ function exportLogsText() {
   showToast('success', 'Log exportado', 'Arquivo ffb-diagnostics-log.txt baixado.');
 }
 
+/* ---------------- atualização de firmware (desktop Rust) ---------------- */
+function flashManifest(board) {
+  return (window.FFB_FIRMWARE_MANIFEST || []).filter(v => v.board === board);
+}
+function portCompatible(p) {
+  const s = `${p.product || ''} ${p.name || ''}`;
+  return p.vid === 0x2341 || p.vid === 0x1B4F || /leonardo|micro|promicro|arduino/i.test(s);
+}
+async function detectBoards() {
+  if (!isTauriApp()) return;
+  try {
+    const ports = await window.__TAURI__.core.invoke('list_ports');
+    state.flash.ports = (ports || []).map(p => ({ ...p, compatible: portCompatible(p) }));
+    const current = state.flash.ports.find(p => p.compatible) || state.flash.ports[0];
+    if (current && !state.flash.ports.some(p => p.name === state.flash.selectedPort)) {
+      state.flash.selectedPort = current.name;
+    }
+    if (serial.port && serial.port.name) {
+      const mine = state.flash.ports.find(p => p.name === serial.port.name);
+      if (mine) state.flash.selectedPort = mine.name;
+    }
+    addLog('INFO', 'FIRMWARE_UPDATE', `Detecção de placas: ${state.flash.ports.length} porta(s) serial encontrada(s).`);
+  } catch (e) {
+    showToast('danger', 'Falha ao detectar placas', e.message || String(e));
+  }
+  renderCurrentRoute();
+}
+function _flashApplyFilter() {
+  const list = flashFiltered();
+  if (!list.some(v => v.file === state.flash.file)) state.flash.file = list[0] ? list[0].file : '';
+}
+function setFlashBoard(board) {
+  state.flash.board = board;
+  _flashApplyFilter();
+  renderCurrentRoute();
+}
+function setFlashEncoder(kind) {
+  flashFilters().encoder = kind;
+  _flashApplyFilter();
+  renderCurrentRoute();
+}
+function setFlashOutput(kind) {
+  flashFilters().output = kind;
+  _flashApplyFilter();
+  renderCurrentRoute();
+}
+function toggleFlashFeat(feat) {
+  const arr = flashFilters().feats;
+  const i = arr.indexOf(feat);
+  if (i >= 0) arr.splice(i, 1); else arr.push(feat);
+  _flashApplyFilter();
+  renderCurrentRoute();
+}
+function setFlashFile(file) { state.flash.file = file; renderCurrentRoute(); }
+function setFlashPort(name) { state.flash.selectedPort = name; renderCurrentRoute(); }
+function flashLogLine(stage, message) {
+  const F = state.flash;
+  F.stage = stage;
+  F.log.push(message);
+  if (F.log.length > 200) F.log.shift();
+  if (state.currentRoute === 'firmware') renderCurrentRoute();
+}
+async function ensureFlashListener() {
+  if (state.flash.listening || !isTauriApp()) return;
+  state.flash.listening = true;
+  await window.__TAURI__.event.listen('flash-progress', e => {
+    const d = e.payload || {};
+    flashLogLine(d.stage || '', String(d.message || ''));
+  });
+}
+async function startFlashInstall() {
+  const F = state.flash;
+  if (!isTauriApp() || F.running || !F.selectedPort || !F.file) return;
+  const entry = flashManifest(F.board).find(v => v.file === F.file);
+  const ok = await showConfirmModal({
+    title: 'Instalar firmware na placa',
+    danger: true, confirmLabel: 'Gravar agora',
+    body: `Destino: <strong>${esc(F.selectedPort)}</strong> (placa ${F.board === 'promicro' ? 'ProMicro' : 'Leonardo/Micro'}).<br>Imagem: <strong>${esc(F.file)}</strong>${entry && entry.options ? ' — opções: ' + esc(entry.options) : ''}.<br><br>O app vai fechar a conexão atual, entrar no modo bootloader, gravar com avrdude e verificar a versão. <strong>Mantenha as mãos fora do aro e não desconecte o USB.</strong>`,
+  });
+  if (!ok) return;
+  F.running = true; F.done = false; F.error = ''; F.log = []; F.stage = 'detect';
+  await ensureFlashListener();
+  flashLogLine('detect', `Preparando instalação em ${F.selectedPort} (${F.file})…`);
+  renderCurrentRoute();
+  try {
+    if (state.connState === 'connected') {
+      state.connState = 'disconnected';
+      await serialDisconnect();
+      state.firmware.version = ''; state.firmware.options = new Set();
+    }
+    updateGlobalBars();
+    await window.__TAURI__.core.invoke('flash_firmware', {
+      portName: F.selectedPort, board: F.board, file: F.file,
+    });
+    F.stage = 'verify';
+    flashLogLine('verify', 'Reconectando para verificar a versão instalada…');
+    state.connState = 'connecting'; updateGlobalBars();
+    await serialConnect(null);
+    await queryVersion();
+    await queryAll();
+    state.draftConfig = JSON.parse(JSON.stringify(state.appliedConfig));
+    state.connState = 'connected';
+    F.done = true;
+    addLog('OK', 'FIRMWARE_UPDATE', `Firmware ${F.file} gravado e verificado: ${state.firmware.version}.`);
+    showToast('success', 'Firmware instalado', `Versão verificada no dispositivo: ${state.firmware.version}.`);
+  } catch (e) {
+    F.error = (e && e.message) ? e.message : String(e);
+    addLog('ERR', 'FIRMWARE_UPDATE', 'Falha na instalação: ' + F.error);
+    showToast('danger', 'Falha na instalação', F.error);
+    state.connState = 'disconnected';
+    await serialDisconnect().catch(() => {});
+  }
+  F.running = false;
+  updateGlobalBars();
+  renderCurrentRoute();
+}
+
 /* ---------------- inicialização ---------------- */
 window.addEventListener('DOMContentLoaded', async () => {
+  if (!state.flash.file) {
+    const first = flashManifest(state.flash.board)[0];
+    if (first) state.flash.file = first.file;
+  }
   syncTopbarSelect();
   updateGlobalBars();
   renderCurrentRoute();

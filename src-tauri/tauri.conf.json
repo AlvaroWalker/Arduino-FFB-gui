@@ -28,6 +28,10 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "resources": [
+      "resources/firmware/**/*",
+      "resources/avrdude/*"
+    ],
     "icon": [
       "icons/icon.png",
       "icons/icon.ico"

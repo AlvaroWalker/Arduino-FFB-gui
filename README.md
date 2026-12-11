@@ -19,6 +19,14 @@ python -m http.server 8765 --directory web --bind 127.0.0.1
 
 See the Web section in [BUILDING.md](BUILDING.md) for details. The Processing GUI below remains available as the original standalone app.
 
+![Web interface — overview (local simulation, no hardware)](docs/images/web-overview.jpg)
+*Web interface — Overview screen (local simulation shown; real values come from the firmware via Web Serial).*
+
+The **Atualização (Firmware update)** screen lets you pick a firmware variant by hardware — encoder type (optical / AS5600 / dual AS5600 / potentiometer), output (PWM / DAC), and desired features — with a full specification of what each variant does and what hardware it requires, shows compatible boards detected on USB, and (in the desktop app) flashes the selected image via the Arduino bootloader + bundled avrdude, verifying the installed version afterwards:
+
+![Firmware update screen — variant specification](docs/images/web-firmware-update.jpg)
+*Firmware update screen — guided variant selection with per-variant specification (install itself is desktop-only; see BUILDING.md).*
+
 The same `web/` interface also runs as a native desktop app in Rust (**Tauri**, in [`src-tauri/`](src-tauri/src/main.rs)): identical UI, serial transport handled by the Rust `serialport` crate instead of Web Serial. Build/run with `cargo run --manifest-path src-tauri/Cargo.toml` (see [BUILDING.md](BUILDING.md)).
 
 ## Download - standalone app

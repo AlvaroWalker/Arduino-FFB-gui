@@ -210,6 +210,7 @@ A navegação deve refletir as tarefas do usuário, não os módulos internos do
 | Calibração | Configurar e validar o hardware | Centro, limites, eixo, sensor e procedimento guiado |
 | Perfis | Gerenciar configurações | Criar, duplicar, renomear, importar, exportar e ativar |
 | Diagnóstico | Investigar comportamento e falhas | Estado do firmware, eventos, sensores e logs disponíveis |
+| Atualização | Instalar outra variante/versão do firmware na placa | Placa detectada, lista de variantes com opções decodificadas, confirmação, progresso da gravação (bootloader + avrdude) e verificação da versão instalada |
 | Configurações | Ajustar o próprio aplicativo | Idioma, tema, inicialização, unidades e preferências |
 
 **Importante:** mostrar somente recursos realmente suportados pelo firmware e pelo hardware conectado. Se uma função não estiver disponível, explicar isso em vez de exibir um controle falso ou sem efeito.
@@ -443,6 +444,17 @@ Dividir em blocos claros:
 - logs exportáveis.
 
 Os dados devem ser rotulados com unidade e origem. Distinguir **valor medido**, **valor calculado** e **valor configurado**. Não exibir temperatura, corrente, tensão ou posição se o hardware não tiver uma fonte real para esses dados.
+
+### 8.8 Atualização de firmware
+
+Tela dedicada a instalar uma variante/versão do firmware na placa conectada:
+
+1. **Placa detectada:** porta serial, produto e VID/PID USB fornecidos pelo sistema operacional; compatibilidade indicada por texto (nunca só por cor).
+2. **Escolha da variante:** lista as imagens realmente embarcadas no aplicativo, com as opções da versão decodificadas em linguagem humana (ex.: `d` = sem encoder óptico). Builds marcados como anteriores/defasados devem ser sinalizados como tal.
+3. **Confirmação explícita** antes de gravar, mostrando placa, porta e variante de destino, com o aviso para manter mãos fora do aro e não desconectar o USB (regra §10).
+4. **Progresso por etapas** (detecção → bootloader → gravação → verificação) com o log técnico acessível; em caso de falha, preservar o log e dizer como recuperar (repetir ou desconectar/reconectar).
+5. **Verificação pós-gravação:** reler a versão do dispositivo e só então afirmar o sucesso.
+6. **Disponibilidade por plataforma:** se a plataforma (ex.: navegador) não consegue gravar firmware, a tela explica a limitação e indica o app desktop — sem controle falso de instalação (§6).
 
 ---
 

@@ -76,6 +76,19 @@
     }
 
     /* Foco de teclado acessível e consistente */
+    /* Tooltip descritivo ao passar o mouse/foco (design.md §7.5/§13) */
+    [data-tip] { position: relative; }
+    [data-tip]:hover::after, [data-tip]:focus-visible::after {
+      content: attr(data-tip);
+      position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+      background: var(--surface-3); color: var(--text-primary);
+      border: 1px solid var(--border-strong); border-radius: 8px;
+      padding: 8px 10px; font-size: 12px; font-weight: 400; line-height: 1.45;
+      width: max-content; max-width: 270px; z-index: 60; pointer-events: none;
+      white-space: normal; text-align: left;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
     button:focus-visible,
     input:focus-visible,
     select:focus-visible {
@@ -472,6 +485,10 @@
             <i data-lucide="activity" class="w-[18px] h-[18px]"></i>
             <span>Diagnóstico</span>
           </button>
+          <button class="nav-item" data-route="firmware" onclick="navigate('firmware')">
+            <i data-lucide="upload-cloud" class="w-[18px] h-[18px]"></i>
+            <span>Atualização</span>
+          </button>
         </nav>
       </div>
 
@@ -601,6 +618,7 @@
   <!-- ========================================================================
        LÓGICA DA APLICAÇÃO, ESTADO DO HARDWARE E RENDERIZAÇÃO DAS TELAS
        ======================================================================== -->
+  <script src="js/firmware-manifest.js"></script>
   <script src="js/config-schema.js"></script>
   <script src="js/screens.js"></script>
   <script src="js/screens2.js"></script>

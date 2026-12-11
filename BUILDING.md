@@ -111,6 +111,38 @@ Comandos expostos ao frontend (`src/main.rs`): `list_ports`,
 `web/vendor/` (baixados localmente), então o app funciona offline; fontes do
 Google têm fallback de sistema se não houver rede.
 
+### Instalador de firmware (tela Atualização, só desktop)
+
+A tela **Atualização** (design.md §8.8) instala uma variante do fw-v250 na placa:
+
+1. **Detecção:** `list_ports` (Rust) lista as portas com produto e VID/PID; a UI
+   marca compatíveis (Arduino VID `0x2341`, SparkFun `0x1B4F` ou produto
+   Leonardo/Micro/ProMicro) e o usuário escolhe a porta.
+2. **Escolha guiada:** filtros por tipo de encoder (óptico/AS5600/2×AS5600/
+   potenciômetro), saída (PWM 1–2 eixos, DAC) e recursos (load cell, câmbio XY,
+   hat, ADC, matriz, Nano, shift registers, eixo FFB, Z-index, EEPROM) reduzem
+   as 96 imagens embarcadas (47 Leonardo/Micro + 49 ProMicro, origem:
+   `Arduino-FFB-wheel/brWheel_my/{leonardo,promicro} hex/fw_v250/`, copiadas para
+   `src-tauri/resources/firmware/fw_v250/<placa>/` com `manifest.json` espelhado
+   em `web/js/firmware-manifest.js`). Cada variante mostra sua especificação
+   completa (encoder, saída, pedais, botões/câmbio, EEPROM, pinout e hardware
+   exigido) derivada das letras da opção — ver `variantSpec()` em `screens2.js`.
+   As 3 variantes Leonardo com overflow pré-existente (`fxl/hfxnl/zhfxnl`) são
+   sinalizadas como build anterior.
+3. **Gravação (`flash_firmware` em `src/main.rs`):** fecha a CDC, faz o touch de
+   1200 baud, aguarda a porta do bootloader (VID 2341, PID 0036/0037) por até
+   15 s e grava com o **avrdude embutido** (`src-tauri/resources/avrdude/`,
+   build oficial do Arduino 6.3.0-arduino9 apenas para Windows por enquanto;
+   Linux/macOS precisam do binário da plataforma ou do avrdude do sistema),
+   emitindo o progresso pelo evento `flash-progress`.
+4. **Verificação:** o frontend reconecta e relê `V`/`U`; só então afirma sucesso.
+
+Na versão web a tela existe apenas para consulta das variantes (detecção e
+gravação desabilitadas, com explicação) — Web Serial não expõe o processo de
+bootloader/avrdude. Para regenerar as imagens a partir do repo do firmware,
+recopie as pastas `fw_v250` e gere `firmware-manifest.js`/`manifest.json` a
+partir dos nomes dos `.hex` (versão + letras de opção).
+
 ### Regras aplicadas (design.md)
 
 - Só são exibidos controles que o firmware/variante conectados suportam; o resto
